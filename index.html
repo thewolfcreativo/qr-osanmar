@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR OSANMAR</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        /* --- DISEÑO UX/UI PREMIUM --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f8; margin: 0; padding: 0; color: #1e1e2f; }
+        header { text-align: center; padding: 40px 20px 20px; background-color: #1e1e2f; color: white; }
+        header h1 { margin: 0; color: #8b5cf6; font-size: 2.8em; letter-spacing: 1px; }
+        header p { color: #a5b4fc; margin-top: 10px; font-size: 1.1em; }
+        
+        .contenedor { display: flex; flex-wrap: wrap; max-width: 1100px; margin: 20px auto 40px; gap: 30px; padding: 0 20px; align-items: flex-start; }
+        .panel-izquierdo { flex: 2; min-width: 320px; display: flex; flex-direction: column; gap: 20px; }
+        
+        .asistente-burbuja { background-color: #e0e7ff; border-left: 5px solid #6366f1; padding: 15px 20px; border-radius: 8px; color: #4338ca; font-weight: 600; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: all 0.3s; }
+        .asistente-icono { font-size: 1.5em; }
+
+        .tarjeta { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .tarjeta h2 { margin-top: 0; display: flex; align-items: center; gap: 10px; font-size: 1.2em; color: #333; }
+        .numero-paso { background-color: #8b5cf6; color: white; width: 28px; height: 28px; display: inline-flex; justify-content: center; align-items: center; border-radius: 50%; font-size: 0.9em; font-weight: bold; }
+
+        .carrusel-tipos { display: flex; overflow-x: auto; gap: 10px; padding-bottom: 10px; margin-top: 15px; }
+        .carrusel-tipos::-webkit-scrollbar { height: 6px; }
+        .carrusel-tipos::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .opcion { background: #f8fafc; padding: 12px 18px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; white-space: nowrap; font-weight: 600; color: #64748b; transition: all 0.3s; font-size: 0.95em; }
+        .opcion:hover { background: #f1f5f9; }
+        .opcion.activa { border-color: #8b5cf6; color: #8b5cf6; background: #f5f3ff; }
+
+        .formulario { margin-top: 20px; }
+        .formulario label { display: block; margin-top: 15px; font-weight: 600; color: #475569; font-size: 0.9em; margin-bottom: 5px; }
+        .formulario input, .formulario select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; box-sizing: border-box; background-color: #f8fafc; }
+        .formulario input:focus, .formulario select:focus { outline: none; border-color: #8b5cf6; background-color: white; }
+        
+        .rejilla-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        input[type="color"] { height: 45px; cursor: pointer; padding: 0; border: none; background: none; }
+        
+        button.btn-principal { background-color: #8b5cf6; color: white; border: none; padding: 15px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; font-size: 1.1em; transition: background 0.3s; margin-top: 20px; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4); }
+        button.btn-principal:hover { background-color: #7c3aed; transform: translateY(-2px); }
+        
+        .panel-derecho { flex: 1; min-width: 300px; display: flex; flex-direction: column; align-items: center; position: sticky; top: 20px; }
+        .telefono-mockup { background-color: #1e1e2f; border-radius: 40px; padding: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); height: 550px; width: 280px; display: flex; justify-content: center; align-items: center; border: 4px solid #334155; }
+        .pantalla { background-color: white; width: 100%; height: 100%; border-radius: 30px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; box-sizing: border-box; }
+        
+        #qr-contenedor { width: 220px; height: 220px; border-radius: 12px; display: flex; justify-content: center; align-items: center; overflow: hidden; background-size: cover; background-position: center; }
+        #qr-contenedor canvas { width: 100% !important; height: 100% !important; object-fit: contain; }
+
+        #seccion-descarga { width: 280px; margin-top: 20px; display: none; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .titulo-descarga { text-align: center; font-weight: bold; color: #475569; margin-top: 0; margin-bottom: 10px; font-size: 0.9em; }
+        
+        .grid-formatos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        .radio-formato { display: none; }
+        .label-formato { background-color: #f1f5f9; border: 2px solid transparent; padding: 8px; text-align: center; border-radius: 8px; cursor: pointer; font-weight: 600; color: #64748b; transition: all 0.2s; font-size: 0.85em; }
+        .label-formato:hover { background-color: #e2e8f0; }
+        .radio-formato:checked + .label-formato { background-color: #f5f3ff; border-color: #8b5cf6; color: #8b5cf6; }
+
+        .btn-accion { width: 100%; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; margin-bottom: 8px; transition: transform 0.2s; }
+        .btn-accion:active { transform: scale(0.98); }
+        #btn-descargar { background-color: #10b981; color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); }
+        #btn-descargar:hover { background-color: #059669; }
+        #btn-imprimir { background-color: #3b82f6; color: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); }
+        #btn-imprimir:hover { background-color: #2563eb; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>QR OSANMAR</h1>
+        <p>100% Tuyos. Sin caducidad. Múltiples Formatos HD.</p>
+    </header>
+
+    <main class="contenedor">
+        <section class="panel-izquierdo">
+
+            <div class="asistente-burbuja" id="asistente-mensaje">
+                <span class="asistente-icono">🤖</span>
+                <span id="texto-ayuda">¡Hola! Para empezar, elige qué tipo de código QR necesitas en el Paso 1.</span>
+            </div>
+            
+            <div class="tarjeta">
+                <h2><span class="numero-paso">1</span> Seleccione el contenido</h2>
+                <div class="carrusel-tipos">
+                    <div class="opcion activa" id="tab-web" onclick="cambiarPestana('web', '🌐 Simplemente pega el enlace (URL) de tu página, menú digital o archivo PDF.')">🌐 Web / Enlaces</div>
+                    <div class="opcion" id="tab-whatsapp" onclick="cambiarPestana('whatsapp', '💬 Ingresa tu número de WhatsApp. Puedes agregar un mensaje para que te lo envíen directo.')">💬 WhatsApp</div>
+                    <div class="opcion" id="tab-instagram" onclick="cambiarPestana('instagram', '📸 Escribe tu nombre de usuario de Instagram para que te sigan al instante.')">📸 Instagram</div>
+                    <div class="opcion" id="tab-vcard" onclick="cambiarPestana('vcard', '👤 Llena tus datos. Al escanear el QR, las personas podrán guardar tu contacto en su teléfono.')">👤 vCard</div>
+                    <div class="opcion" id="tab-wifi" onclick="cambiarPestana('wifi', '📶 Escribe el nombre y contraseña de tu Wi-Fi. Tus clientes se conectarán sin escribir nada.')">📶 Wi-Fi</div>
+                </div>
+                
+                <div class="formulario" id="form-web">
+                    <label>Enlace a tu sitio web, menú en línea o PDF:</label>
+                    <input type="url" id="val-url" placeholder="Ej: https://www.ejemplo.com">
+                </div>
+                <div class="formulario" id="form-whatsapp" style="display: none;">
+                    <label>Número de WhatsApp (código de país sin el +):</label>
+                    <input type="text" id="val-wa-num" placeholder="Ej: 521234567890">
+                    <label>Mensaje predeterminado (Opcional):</label>
+                    <input type="text" id="val-wa-msg" placeholder="Hola, quiero información...">
+                </div>
+                <div class="formulario" id="form-instagram" style="display: none;">
+                    <label>Nombre de usuario de Instagram:</label>
+                    <input type="text" id="val-ig" placeholder="Ej: tumarca (sin el @)">
+                </div>
+                <div class="formulario" id="form-vcard" style="display: none;">
+                    <div class="rejilla-doble">
+                        <div><label>Nombre completo:</label><input type="text" id="val-vc-nombre" placeholder="Ej: Juan Pérez"></div>
+                        <div><label>Teléfono celular:</label><input type="tel" id="val-vc-tel" placeholder="Ej: 555-1234"></div>
+                        <div><label>Nombre del Negocio:</label><input type="text" id="val-vc-empresa" placeholder="Ej: Mi Negocio"></div>
+                        <div><label>Correo electrónico:</label><input type="email" id="val-vc-email" placeholder="Ej: correo@ejemplo.com"></div>
+                    </div>
+                </div>
+                <div class="formulario" id="form-wifi" style="display: none;">
+                    <label>Nombre exacto de la Red (SSID):</label>
+                    <input type="text" id="val-wifi-ssid" placeholder="Mi_Red_Invitados">
+                    <label>Contraseña del Wi-Fi:</label>
+                    <input type="text" id="val-wifi-pass" placeholder="Tu contraseña">
+                </div>
+            </div>
+
+            <div class="tarjeta">
+                <h2><span class="numero-paso">2</span> Cree su propio diseño artístico</h2>
+                <div class="formulario">
+                    <label>Forma de los cuadros:</label>
+                    <select id="estilo-puntos">
+                        <option value="square">Cuadrados Clásicos</option>
+                        <option value="dots" selected>Puntitos Modernos</option> 
+                        <option value="rounded">Redondeados Profesionales</option> 
+                        <option value="classy">Elegante</option>
+                        <option value="extra-rounded">Súper Redondeados</option>
+                    </select>
+                    <label>Forma de los 'Ojos' (Esquinas):</label>
+                    <select id="estilo-esquinas">
+                        <option value="square">Cuadrados</option>
+                        <option value="dot">Círculos</option>
+                        <option value="extra-rounded" selected>Redondeados Soft</option> 
+                    </select>
+                    <div class="rejilla-doble">
+                        <div><label>Color de los puntos:</label><input type="color" id="color-qr" value="#000000"></div>
+                        <div><label>Color de fondo:</label><input type="color" id="color-fondo" value="#ffffff"></div>
+                    </div>
+                    <label>Sube el logo de tu negocio (En el centro):</label>
+                    <input type="file" id="logo-input" accept="image/png, image/jpeg">
+                    <label>Fondo Personalizado Artístico (Opcional):</label>
+                    <input type="file" id="fondo-input" accept="image/png, image/jpeg">
+                    
+                    <button class="btn-principal" id="btn-generar">Generar mi Código QR ✨</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel-derecho">
+            <div class="telefono-mockup">
+                <div class="pantalla">
+                    <div id="qr-contenedor">
+                        <p id="msg-previo" style="color: #94a3b8; font-size: 0.9em;">Tu código QR aparecerá aquí una vez generado.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="seccion-descarga">
+                <p class="titulo-descarga">Elige el formato de descarga:</p>
+                <div class="grid-formatos">
+                    <input type="radio" id="fmt-png" name="formato" value="png" class="radio-formato" checked>
+                    <label for="fmt-png" class="label-formato">🖼️ PNG</label>
+                    
+                    <input type="radio" id="fmt-jpeg" name="formato" value="jpeg" class="radio-formato">
+                    <label for="fmt-jpeg" class="label-formato">📸 JPEG</label>
+                    
+                    <input type="radio" id="fmt-svg" name="formato" value="svg" class="radio-formato">
+                    <label for="fmt-svg" class="label-formato">📐 SVG</label>
+                    
+                    <input type="radio" id="fmt-pdf" name="formato" value="pdf" class="radio-formato">
+                    <label for="fmt-pdf" class="label-formato">📄 PDF</label>
+                </div>
+                <button id="btn-descargar" class="btn-accion">⬇️ Descargar Código</button>
+                <button id="btn-imprimir" class="btn-accion">🖨️ Imprimir Directo</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let tipoActual = 'web';
+        let qrCodeGenerado = null; 
+        let fotoFondoDataUrl = null; 
+        const textoAyuda = document.getElementById("texto-ayuda");
+        const contenedorQR = document.getElementById("qr-contenedor");
+        const seccionDescarga = document.getElementById("seccion-descarga");
+
+        function cambiarPestana(tipo, mensajeAsistente) {
+            tipoActual = tipo;
+            textoAyuda.innerText = mensajeAsistente; 
+            const tabs = ['web', 'whatsapp', 'instagram', 'vcard', 'wifi'];
+            tabs.forEach(t => {
+                document.getElementById('tab-' + t).classList.remove('activa');
+                document.getElementById('form-' + t).style.display = 'none';
+            });
+            document.getElementById('tab-' + tipo).classList.add('activa');
+            document.getElementById('form-' + tipo).style.display = 'block';
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const btnGenerar = document.getElementById("btn-generar");
+            const btnDescargar = document.getElementById("btn-descargar");
+            const btnImprimir = document.getElementById("btn-imprimir");
+            
+            qrCodeGenerado = new QRCodeStyling({
+                width: 1024, height: 1024, type: "canvas",
+                imageOptions: { crossOrigin: "anonymous", margin: 20 }
+            });
+
+            btnGenerar.addEventListener("click", function() {
+                let datosParaQR = "";
+
+                if (tipoActual === 'web') {
+                    const val = document.getElementById("val-url").value;
+                    if (!val) { textoAyuda.innerText = "❌ Te faltó poner el enlace web."; return; }
+                    datosParaQR = val;
+                } else if (tipoActual === 'whatsapp') {
+                    const num = document.getElementById("val-wa-num").value.replace(/[\s+]/g, '');
+                    const msg = encodeURIComponent(document.getElementById("val-wa-msg").value);
+                    if (!num) { textoAyuda.innerText = "❌ Te faltó poner el número de WhatsApp."; return; }
+                    datosParaQR = `https://wa.me/${num}?text=${msg}`;
+                } else if (tipoActual === 'instagram') {
+                    const user = document.getElementById("val-ig").value.replace('@', '');
+                    if (!user) { textoAyuda.innerText = "❌ Te faltó poner el usuario de Instagram."; return; }
+                    datosParaQR = `https://instagram.com/${user}`;
+                } else if (tipoActual === 'vcard') {
+                    const nom = document.getElementById("val-vc-nombre").value;
+                    const tel = document.getElementById("val-vc-tel").value;
+                    const emp = document.getElementById("val-vc-empresa").value;
+                    const email = document.getElementById("val-vc-email").value;
+                    if (!nom || !tel) { textoAyuda.innerText = "❌ El nombre y teléfono son obligatorios."; return; }
+                    datosParaQR = `BEGIN:VCARD\nVERSION:3.0\nN:;${nom};;;\nFN:${nom}\nORG:${emp}\nTEL;TYPE=CELL:${tel}\nEMAIL:${email}\nEND:VCARD`;
+                } else if (tipoActual === 'wifi') {
+                    const ssid = document.getElementById("val-wifi-ssid").value;
+                    const pass = document.getElementById("val-wifi-pass").value;
+                    if (!ssid) { textoAyuda.innerText = "❌ Necesitas poner el nombre de la red Wi-Fi."; return; }
+                    datosParaQR = `WIFI:T:WPA;S:${ssid};P:${pass};;`; 
+                }
+
+                textoAyuda.innerText = "✨ ¡Listo! Ahora elige tu formato favorito abajo del teléfono y descárgalo.";
+
+                const inputLogo = document.getElementById("logo-input");
+                const inputFondo = document.getElementById("fondo-input");
+                fotoFondoDataUrl = null; 
+                contenedorQR.style.backgroundImage = "none";
+
+                let configVisual = {
+                    data: datosParaQR,
+                    dotsOptions: { color: document.getElementById("color-qr").value, type: document.getElementById("estilo-puntos").value },
+                    backgroundOptions: { color: document.getElementById("color-fondo").value },
+                    cornersSquareOptions: { type: document.getElementById("estilo-esquinas").value }
+                };
+
+                contenedorQR.innerHTML = ""; 
+
+                let promesaFondo = Promise.resolve();
+                if (inputFondo.files && inputFondo.files[0]) {
+                    promesaFondo = new Promise((resolve) => {
+                        const readerFondo = new FileReader();
+                        readerFondo.onload = function(e) {
+                            fotoFondoDataUrl = e.target.result;
+                            contenedorQR.style.backgroundImage = `url(${fotoFondoDataUrl})`;
+                            configVisual.backgroundOptions.color = "rgba(255, 255, 255, 0.6)"; 
+                            resolve();
+                        };
+                        readerFondo.readAsDataURL(inputFondo.files[0]);
+                    });
+                }
+
+                promesaFondo.then(() => {
+                    if (inputLogo.files && inputLogo.files[0]) {
+                        const readerLogo = new FileReader();
+                        readerLogo.onload = function(e) {
+                            configVisual.image = e.target.result;
+                            qrCodeGenerado.update(configVisual);
+                            qrCodeGenerado.append(contenedorQR);
+                            seccionDescarga.style.display = "block";
+                        };
+                        readerLogo.readAsDataURL(inputLogo.files[0]);
+                    } else {
+                        configVisual.image = "";
+                        qrCodeGenerado.update(configVisual);
+                        qrCodeGenerado.append(contenedorQR);
+                        seccionDescarga.style.display = "block"; 
+                    }
+                });
+            });
+
+            function obtenerImagenHD(formatoMime) {
+                return new Promise((resolve) => {
+                    const qrCanvas = contenedorQR.querySelector("canvas");
+                    if (!qrCanvas) return resolve(null);
+
+                    const canvasCompuesto = document.createElement("canvas");
+                    canvasCompuesto.width = qrCanvas.width;
+                    canvasCompuesto.height = qrCanvas.height;
+                    const ctx = canvasCompuesto.getContext("2d");
+
+                    if (formatoMime === 'image/jpeg') {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, canvasCompuesto.width, canvasCompuesto.height);
+                    }
+
+                    if (fotoFondoDataUrl) {
+                        const imgFondo = new Image();
+                        imgFondo.onload = function() {
+                            ctx.drawImage(imgFondo, 0, 0, canvasCompuesto.width, canvasCompuesto.height);
+                            ctx.drawImage(qrCanvas, 0, 0);
+                            resolve(canvasCompuesto.toDataURL(formatoMime));
+                        };
+                        imgFondo.src = fotoFondoDataUrl;
+                    } else {
+                        ctx.drawImage(qrCanvas, 0, 0);
+                        resolve(canvasCompuesto.toDataURL(formatoMime));
+                    }
+                });
+            }
+
+            btnDescargar.addEventListener("click", async function() {
+                if (!qrCodeGenerado) return;
+                
+                const formatoElegido = document.querySelector('input[name="formato"]:checked').value;
+
+                if (formatoElegido === 'svg') {
+                    qrCodeGenerado.download({ name: "QR_OSANMAR", extension: "svg" });
+                    textoAyuda.innerText = "✅ SVG descargado. (Nota: SVG no incluye fotos de fondo).";
+                } 
+                else if (formatoElegido === 'pdf') {
+                    textoAyuda.innerText = "⏳ Creando tu PDF...";
+                    const dataUrl = await obtenerImagenHD('image/jpeg');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF();
+                    pdf.addImage(dataUrl, 'JPEG', 30, 40, 150, 150);
+                    pdf.save("QR_OSANMAR.pdf");
+                    textoAyuda.innerText = "✅ ¡Documento PDF descargado con éxito!";
+                }
+                else {
+                    const mime = formatoElegido === 'jpeg' ? 'image/jpeg' : 'image/png';
+                    const dataUrl = await obtenerImagenHD(mime);
+                    
+                    const enlace = document.createElement("a");
+                    enlace.download = `QR_OSANMAR.${formatoElegido}`;
+                    enlace.href = dataUrl;
+                    enlace.click();
+                    textoAyuda.innerText = `✅ ¡Imagen ${formatoElegido.toUpperCase()} descargada en HD!`;
+                }
+            });
+
+            btnImprimir.addEventListener("click", async function() {
+                if (!qrCodeGenerado) return;
+                textoAyuda.innerText = "⏳ Preparando documento para impresión...";
+                
+                const dataUrl = await obtenerImagenHD('image/png');
+                
+                const ventanaImpresion = window.open('', '_blank');
+                ventanaImpresion.document.write(`
+                    <html>
+                        <head><title>Imprimir QR OSANMAR</title></head>
+                        <body style="display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0;">
+                            <img src="${dataUrl}" style="max-width: 90%; max-height: 90%; border-radius: 20px;">
+                        </body>
+                    </html>
+                `);
+                ventanaImpresion.document.close();
+                setTimeout(() => {
+                    ventanaImpresion.focus();
+                    ventanaImpresion.print();
+                    textoAyuda.innerText = "✅ Menú de impresión abierto.";
+                }, 500);
+            });
+        });
+    </script>
+</body>
+</html>
